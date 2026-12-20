@@ -966,3 +966,34 @@ TEST_CASE("Spaces before comments preserve whitespace and refill handling") {
         }
     }
 }
+
+TEST_CASE("Comments may directly follow any whitespace after a move") {
+    for (std::size_t padding = 0; padding < 17; ++padding) {
+        for (const std::string space : {"\n", "\r\n", "\t", "\n\n", "\r\n\r\n", "\n "}) {
+            std::istringstream input("[Event \"first\"]\n\n" + std::string(padding, ' ') + "1. e4" + space +
+                                     "{ c1 } 1... e5 $1" + space + "{ c2 }" + space + "2. Nf3" + space +
+                                     "(2. Nc3)" + space + "{ c3 }" + space + "1/2-1/2\n\n" +
+                                     "[Event \"second\"]\n\n1. d4" + space + "{ c4 }" + space + "*\n");
+            pgn::GameRange<4> range(input);
+            auto game = range.begin();
+            REQUIRE(game != range.end());
+            REQUIRE(game->events.size() == 3);
+            CHECK(game->events[0].san == "e4");
+            CHECK(game->events[0].comment == " c1 ");
+            CHECK(game->events[1].san == "e5");
+            CHECK(game->events[1].comment == " c2 ");
+            CHECK(game->events[2].san == "Nf3");
+            CHECK(game->events[2].comment == " c3 ");
+
+            ++game;
+            REQUIRE(game != range.end());
+            REQUIRE(game->events.size() == 1);
+            CHECK(game->events[0].san == "d4");
+            CHECK(game->events[0].comment == " c4 ");
+
+            ++game;
+            CHECK(game == range.end());
+            CHECK(!range.error().hasError());
+        }
+    }
+}
