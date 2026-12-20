@@ -190,8 +190,7 @@ class StreamBuffer {
     }
 
     void skipFollowingSpace() {
-        if (buffer_index_ >= bytes_read_ || buffer_[buffer_index_] != ' ') return;
-        ++buffer_index_;
+        if (buffer_index_ >= bytes_read_) return;
         while (true) {
             while (buffer_index_ < bytes_read_) {
                 const auto c = buffer_[buffer_index_];
@@ -936,7 +935,11 @@ class StreamParser {
 
                     break;
                 }
-                case ' ': {
+                // a comment may also start on the line after the move
+                case ' ':
+                case '\t':
+                case '\n':
+                case '\r': {
                     stream_buffer.skipFollowingSpace();
 
                     break;
